@@ -6,7 +6,7 @@ const read = path => readFileSync(new URL(path, root), 'utf8').replace(/\r\n/g, 
 assert(process.argv.slice(2).every(arg => arg === '--check'), 'Usage: node scripts/build.mjs [--check]')
 const check = process.argv.includes('--check')
 const expectedModules = 26
-const expectedPrompts = expectedModules + 3
+const expectedPrompts = expectedModules + 4
 const recordsOnly = new Set(['security', 'post-deployment', 'cost'])
 
 // A level-two heading starts a reusable section. Level three identifies a topic.
@@ -23,6 +23,13 @@ function sections(path) {
 }
 
 const shared = sections('src/shared.md')
+function expandShared(template) {
+  return template.replace(/\{\{([^{}]+)\}\}/g, (_, key) => {
+    assert(shared.get(key), `Missing shared section: ${key}`)
+    return shared.get(key)
+  })
+}
+
 const topics = new Map()
 const referencesOnly = new Set()
 const modules = []
@@ -57,6 +64,34 @@ for (const [header, text] of sections('src/modules.md')) {
   modules.push({ prefix, slug, title, report, standalone: standalone.join('\n\n'), combined: combined.join('\n\n') })
 }
 
+// A phone review selects one question. Each example must resolve to a real
+// topic, and records-only reviews must never fall into the execution path.
+function validatePhone(body) {
+  const boundaries = body.indexOf(shared.get('Boundaries'))
+  const records = body.indexOf(shared.get('Records'))
+  const other = body.indexOf('\nOther reviews\n')
+  const runtime = body.indexOf(shared.get('Runtime'))
+  const cases = body.indexOf(shared.get('Journey checks'))
+  assert(0 <= boundaries && boundaries < records && records < other && other < runtime && runtime < cases,
+    'Check phone boundaries, records-only scope and runtime checks')
+  const seen = new Set()
+  for (const match of body.matchAll(/^- ([A-Z]+)(\d{2}) /gm)) {
+    const [, prefix, number] = match
+    const module = modules.find(m => m.prefix === prefix)
+    assert(module && topics.has(prefix + number), `Unknown phone topic: ${prefix}${number}`)
+    assert(!seen.has(prefix), `Duplicate phone module: ${prefix}`)
+    seen.add(prefix)
+    const [start, end] = recordsOnly.has(module.slug) ? [records, other] : [other, runtime]
+    assert(start < match.index && match.index < end, `Check records-only scope for ${module.slug}`)
+  }
+  assert.deepEqual(seen, prefixes, 'Provide one phone question per module')
+  for (const term of ['plain English', 'in chat only', 'No report files', '360 CSS px', 'No action needed']) {
+    assert(body.includes(term), `Phone audit lacks ${term}`)
+  }
+  assert(!/report in thai|persist only|\b(?:write|save|create) (?:a |the )?(?:markdown )?report\b/i.test(body),
+    'Unexpected phone report instruction')
+}
+
 const prompts = new Map()
 const reports = new Set()
 function publish(slug, title, parts, hint = '') {
@@ -64,11 +99,17 @@ function publish(slug, title, parts, hint = '') {
   const body = parts.join('\n\n')
   assert(!body.includes('```') && !body.includes('{{'), slug)
   const filenames = new Set(body.match(/\b[A-Z][A-Z0-9-]*\.md\b/g))
-  assert.equal(filenames.size, 1, `Expected one report for ${slug}`)
-  const [report] = filenames
-  assert(!reports.has(report), `Duplicate report: ${report}`)
-  reports.add(report)
-  for (const term of ['Thai', 'Pass', 'Fail', 'Blocked', 'Not tested', 'N/A', 'P0', 'P1', 'P2', 'P3']) {
+  if (slug === 'phone-audit') {
+    assert.equal(filenames.size, 0, 'Phone audit must stay in chat')
+    validatePhone(body)
+  } else {
+    assert.equal(filenames.size, 1, `Expected one report for ${slug}`)
+    const [report] = filenames
+    assert(!reports.has(report), `Duplicate report: ${report}`)
+    reports.add(report)
+    assert(body.includes('Thai') && body.includes('P3'), `Check report language and severity for ${slug}`)
+  }
+  for (const term of ['Pass', 'Fail', 'Blocked', 'Not tested', 'N/A', 'P0', 'P1', 'P2']) {
     assert(body.includes(term), `${slug} lacks ${term}`)
   }
   assert.equal(body.includes('RELEASE DECISION'), ['production-readiness', 'full-audit'].includes(slug))
@@ -108,8 +149,10 @@ const full = modules.map((m, i) => `MODULE ${i + 1} — ${m.prefix} — ${m.titl
 assert(shared.has('Full'))
 audit('full-audit', 'Full web app audit', 'WEB-AUDIT.md', [shared.get('Full'), ...full].join('\n\n'))
 audit('re-audit', 'Re-audit', 'RE-AUDIT.md', shared.get('Recheck'))
-publish('quick-audit', 'Quick audit', [shared.get('Quick')],
+publish('quick-audit', 'Quick audit', [expandShared(shared.get('Quick'))],
   'คัดลอกทั้งกรอบไปใช้ในโปรเจกต์ที่ต้องการตรวจ ถ้ามี ให้ระบุสาขาหรือ commit ที่ต้องการเทียบ เส้นทางสำคัญ ผลที่ควรได้ และเวลาที่มี')
+publish('phone-audit', 'Phone-first web audit', [expandShared(read('src/phone.md').trim())],
+  'Copy this block into the chat for your web project. Optionally add a task or an earlier finding to recheck.')
 
 assert.equal(prompts.size, expectedPrompts)
 const folder = new URL('prompts/', root)
@@ -124,8 +167,10 @@ assert.deepEqual(readdirSync(folder).filter(f => f.endsWith('.md')).sort(), file
 const readme = read('README.md')
 const links = [...readme.matchAll(/\]\(prompts\/([^)]+)\)/g)].map(m => m[1])
 assert.deepEqual([...new Set(links)].sort(), files, 'Check README prompt links')
-assert(readme.includes(`${prompts.size} Prompts`) && readme.includes(`${modules.length} หมวด`), 'Stale README counts')
+assert(readme.includes(`${prompts.size} Prompts`) && readme.includes(`${reports.size} Prompts`) &&
+  readme.includes(`${modules.length} หมวด`), 'Stale README counts')
 for (const [name, content] of prompts) {
+  if (name === 'phone-audit.md') continue // Chat only, no report filename.
   const row = readme.split('\n').find(line => line.includes(`](prompts/${name})`) && line.startsWith('|'))
   const [report] = content.match(/\b[A-Z][A-Z0-9-]*\.md\b/g)
   assert(row?.includes(`| ${report} |`), `Check README report for ${name}`)

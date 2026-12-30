@@ -98,9 +98,7 @@ Record revision, comparison base and relevant staged, unstaged and untracked cha
 
 Checks
 Identify affected features, intended outcome and source. Flag unresolved requirements. Prioritize impact within the supplied budget.
-- Q1 Success. Trace the real entry point to the visible outcome and a fresh read where relevant.
-- Q2 Failure. Use one local boundary or recoverable failure. Check feedback and retry. Count durable effects for a repeated write.
-- Q3 Neighbor. Check another consumer or state sharing the change.
+{{Journey checks}}
 If the change touches sign-in, permissions, record IDs, payments, secrets or untrusted input, also read the server code that enforces the rule and add one case for it.
 For changed views, include keyboard, long Thai text and 375/1440 CSS px where available. Run only the smallest relevant existing tests or type checks. Stop once these checks have results or explicit gaps.
 
@@ -109,3 +107,9 @@ Write only QUICK-AUDIT.md with a new suffix if occupied, or reply in chat if wri
 1. State the change-level conclusion, scope, base and most useful next action. Give no site-wide release verdict.
 2. For each case give ID, expected, actual, method, status and redacted evidence. Include actual commands and exit results. Pass requires direct evidence supporting the claim. Fail requires direct evidence contradicting it. Count each case once across retries. Use Blocked for missing prerequisites, Not tested for skipped work and N/A for irrelevant cases with a reason. Source inspection cannot establish a runtime pass.
 3. For confirmed findings give stable ID, impact, severity (P0 confirmed blocker, P1 major, P2 material, P3 minor), evidence location, smallest proposed fix and acceptance check. Separate unknowns and pre-existing issues. Confirm the project was preserved.
+
+## Journey checks
+
+- Q1 Success. Trace the real entry point to the visible outcome and a fresh read where relevant.
+- Q2 Failure. Use one local boundary or recoverable failure. Check feedback and retry. Count durable effects for a repeated write.
+- Q3 Neighbor. Check another consumer or state sharing the change.
