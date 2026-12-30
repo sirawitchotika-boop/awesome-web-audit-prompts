@@ -457,8 +457,8 @@ SCR09. RATE LIMITS AND RESOURCE USE
 - Check bounds on body size, page size, file count and nested queries. Report missing limits from source only. Do not generate traffic.
 
 SCR10. DEPENDENCIES WITH KNOWN VULNERABILITIES
-- Compare exact locked versions, direct and transitive, with a supplied dated advisory report. Only with the user's explicit approval, run the package manager's read-only audit command, which sends package names and versions to its registry. Never apply fixes or upgrades.
-- For each match record advisory ID, affected range, fixed version and whether the vulnerable code is reachable. Without a report or approval mark this Blocked. Report a missing lockfile as its own finding. Never list vulnerabilities from memory.
+- Compare exact locked versions, direct and transitive, with a supplied, approved, dated advisory report for this revision. Do not contact a registry, send package metadata, install updates or run fixes.
+- Cite the report's advisory ID, affected range, fixed version and any documented applicability. Flag a missing required lockfile separately. Mark missing or mismatched evidence Blocked. Never infer a clean result from silence or list advisories from memory.
 
 SCR11. FILE UPLOADS AND DOWNLOADS
 - Check that the server validates size, content type and count, generates storage names and keeps uploads out of executable paths. Separate browser-side checks from server enforcement.

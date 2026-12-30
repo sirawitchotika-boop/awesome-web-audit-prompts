@@ -2,6 +2,22 @@
 
 # Awesome Web Audit Prompts
 
+**30 Prompts** · [Start on Android](prompts/phone-audit.md) · [คู่มือรายงานภาษาไทย](#thai-guide)
+
+## One prompt for a phone-only owner
+
+Copy the block in [Phone-first web audit](prompts/phone-audit.md) into your web project's AI chat. The agent needs access to that project. No setup, desktop or separate audit checkout is required.
+
+Leave it as is to check one important change, or add a task in your own words. For example, “If I tap Save twice while offline, do I get one draft when I reconnect?” To revisit a finding, reply in the same chat with “Recheck F1” once the fix is available.
+
+The agent picks one question from 26 areas. With no usable change to compare, it reviews a documented task. It reports in plain English in chat only. Look for the impact, evidence, gaps and at most one action. P0 means a critical problem, P1 a material issue and P2 a small improvement. A simulated screen cannot confirm real Android behavior.
+
+This is a focused review. Fixes need a separate request. The original prompts below produce detailed Thai reports, including the full audit and release review.
+
+<a name="thai-guide"></a>
+
+## คู่มือรายงานภาษาไทย
+
 **29 Prompts** สำหรับสั่งให้ AI ตรวจเว็บของคุณ แล้วเขียนรายงานภาษาไทยว่าเจอปัญหาอะไร อยู่ตรงไหน และควรแก้อะไรก่อน
 
 AI จะตรวจและเขียนรายงานอย่างเดียว ไม่แก้โค้ดและไม่ Deploy เว็บ
@@ -145,11 +161,13 @@ Database และ API มีหัวข้อส่วนใหญ่ซ้ำ
 - **AI อาจแจ้งผิดหรือตรวจไม่เจอบางอย่าง** เปิดดูไฟล์และบรรทัดที่รายงานอ้างก่อนแก้ทุกครั้ง
 - **อย่าใส่รายงานใน repo สาธารณะ** เพราะในนั้นบอกจุดอ่อนของเว็บคุณ
 - **Security Code Review อ่านโค้ดอย่างเดียว** ไม่ได้แทนการทดสอบเจาะระบบโดยผู้เชี่ยวชาญ
-- **ถ้าอยากตรวจช่องโหว่ใน package** ให้แนบรายงานที่มี หรือพิมพ์ต่อท้าย Security Code Review ว่าอนุญาตให้รันคำสั่ง audit ของ package manager
+- **ถ้าอยากตรวจข้อมูล package** ให้แนบรายงานที่ปิดข้อมูลลับแล้ว พร้อมวันที่และเวอร์ชันที่ตรงกับโปรเจกต์ หากหลักฐานไม่ครบ ให้ระบุว่า Blocked โดยไม่ส่งข้อมูลไปยัง registry
 
 ## อยากปรับ Prompt เอง
 
 แก้ไฟล์ใน `src/` แล้วรัน `node scripts/build.mjs` เพื่อสร้างไฟล์ใน `prompts/` ใหม่ อย่าแก้ใน `prompts/` โดยตรง เพราะจะถูกเขียนทับ
+
+For the English prompt, edit [src/phone.md](src/phone.md) and reuse sections from [src/shared.md](src/shared.md). Each example references one topic in [src/modules.md](src/modules.md). Regenerate with `node scripts/build.mjs` and verify with `node scripts/build.mjs --check`.
 
 ## License
 
